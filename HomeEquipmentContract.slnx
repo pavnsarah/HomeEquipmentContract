@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="HomeEquipmentContract/HomeEquipmentContract.csproj" />
+  <Project Path="HomeEquipmentContractTest/HomeEquipmentContractTest.csproj" />
+</Solution>

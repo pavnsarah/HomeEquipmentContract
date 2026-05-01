@@ -1,0 +1,33 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Home Equipment Contact Form";
+}
+<img src="/images/ArlingtonWaterUtility.png"
+     alt="Arlington Water Utility"
+     style="max-width:140px; height:auto; margin-bottom:10px;" />
+
+
+<h3>Home Equipment Contact Form For Arlington Water Utility</h3>
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <label asp-for="EmailAddress" class="form-label">Email Address</label>
+    <input asp-for="EmailAddress" class="form-control" />
+    <div class="form-text">Please enter the email address and click Submit.</div>
+    <span asp-validation-for="EmailAddress" class="text-danger"></span>
+
+    <button type="submit" class="btn btn-primary mt-2">Submit</button>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-success mt-3">
+        @Model.Message
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
