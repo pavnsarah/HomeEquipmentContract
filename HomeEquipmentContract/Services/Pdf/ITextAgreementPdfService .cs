@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.IO;
-using HomeEquipmentContract.Models;
+﻿using HomeEquipmentContract.Models;
 using HomeEquipmentContract.Services.Interfaces;
 using iText.Forms;
 using iText.Forms.Fields;
@@ -8,10 +6,7 @@ using iText.IO.Font.Constants;
 using iText.Kernel.Font;
 using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Canvas;
-using iText.Layout;
 using iText.Layout.Properties;
-using iText.Layout.Element;
-using System.Linq;
 // Alias to avoid Canvas ambiguity with OpenXML
 using LayoutCanvas = iText.Layout.Canvas;
 
@@ -58,6 +53,8 @@ namespace HomeEquipmentContract.Services.Pdf
             // ---- Top section (move text a bit LEFT and UP from underline) ----
             // ---- Top section (slightly above underline) ----
             WriteText(canvas, data.EmployeeName, 120, 638);   // was ~155
+            var today = DateTime.Now.ToString("MM/dd/yyyy"); // 02/27/2026
+            WriteText(canvas, today, 430, 638);
             WriteText(canvas, data.Position, 120, 597);   // was ~160
             WriteText(canvas, data.ManagerName, 430, 597);
 
@@ -68,6 +65,7 @@ namespace HomeEquipmentContract.Services.Pdf
 
             var serials = SplitLines(data.SerialNumber);
             var computers = SplitLines(data.Computer);
+            var computerCoas = SplitLines(data.ComputerCOA);
 
             int rowIndex = 0;
 
@@ -89,14 +87,21 @@ namespace HomeEquipmentContract.Services.Pdf
                 if (rowType == "monitor" && idx == 1) return 0f;
 
                 // dock: little up
-                if (rowType == "dock") return +3f;
-
+                if (rowType == "dock")
+                {
+                    if (serials.Count == 0)
+                        return -2f; // if no monitors, dock is first row, move it up a bit
+                    else
+                        return +3f;
+                }
                 // computer:
                 // if it becomes the 2nd visible row, use a different offset
-                if (rowType == "computer" && idx == 1) return +2f;
+                if (rowType == "computer" && idx == 0) return -2f;
+
+                else if (rowType == "computer" && idx == 1) return +2f;
 
                 // normal computer placement when it comes later
-                if (rowType == "computer") return +5f;
+                else if (rowType == "computer") return +5f;
 
                 return 0f;
             }
@@ -116,32 +121,43 @@ namespace HomeEquipmentContract.Services.Pdf
             }
 
             // 1) Monitor rows (one per serial/tag)
-            if (serials.Count == 0)
+            if (serials.Count > 0 )
             {
-                // If there are no serials, still show one monitor row (optional).
-                // If you prefer not to show it, remove this line.
-                serials.Add("");
-            }
-
-            foreach (var s in serials)
-            {
-                if (rowIndex >= 8) break;
-                WriteRow(s, "Monitor", "1", "monitor");
+                foreach (var s in serials)
+                {
+                    if (rowIndex >= 8) break;
+                    WriteRow(s, "Monitor", "1", "monitor");
+                }
             }
 
             if (data.IncludeDockRow && rowIndex < 8)
             {
-                WriteRow("", "Dock", "1", "dock");
+                if (serials.Count == 0)
+                {
+                    WriteRow("", "Dock", "1", "dock");
+
+                }
+                else
+                {
+                    WriteRow("", "Dock", "1", "dock");
+                }
             }
 
-            foreach (var c in computers)
+            for (int i = 0; i < computers.Count && rowIndex < 8; i++)
             {
-                if (rowIndex >= 8) break;
-                WriteRow("", $"Computer: {c}", "1", "computer");
+                string comp = computers[i];
+
+               
+                string coa =
+                    computerCoas.Count == computers.Count ? computerCoas[i] :
+                    computerCoas.Count == 1 ? computerCoas[0] :
+                    "";
+
+         
+                WriteRow(coa, $"Computer: {comp}", "1", "computer");
             }
 
         }
-
         private static List<string> SplitLines(string? text)
         {
             if (string.IsNullOrWhiteSpace(text))
@@ -156,56 +172,17 @@ namespace HomeEquipmentContract.Services.Pdf
                 .Where(s => !string.IsNullOrWhiteSpace(s))
                 .ToList();
         }
-
-        private static string FirstLine(string? text)
-        {
-            if (string.IsNullOrWhiteSpace(text)) return "";
-            return text.Replace("\r\n", "\n")
-                       .Split('\n', StringSplitOptions.RemoveEmptyEntries)
-                       .FirstOrDefault()?.Trim() ?? "";
-        }
- 
         private static void WriteTextCenter(LayoutCanvas canvas, string text, float x, float y)
         {
             if (string.IsNullOrWhiteSpace(text)) return;
 
             canvas.ShowTextAligned(text, x, y, TextAlignment.CENTER);
         }
-
-        private static void SetFieldIfExists(IDictionary<string, PdfFormField> fields, string fieldName, string value)
-        {
-            if (string.IsNullOrWhiteSpace(value)) return;
-
-            if (fields.TryGetValue(fieldName, out var field))
-            {
-                try
-                {
-                    field.SetValue(value);
-                }
-                catch
-                {
-                    // Ignore if field type doesn't accept text (e.g., signature field)
-                }
-            }
-        }
-
         private static void WriteText(LayoutCanvas canvas, string text, float x, float y)
         {
             if (string.IsNullOrWhiteSpace(text)) return;
 
             canvas.ShowTextAligned(text, x, y, TextAlignment.LEFT);
-        }
-        private static void WriteWrappedText(LayoutCanvas canvas, string text, float x, float y, float width, float fontSize = 8)
-        {
-            if (string.IsNullOrWhiteSpace(text)) return;
-
-            var p = new Paragraph(text)
-                .SetFontSize(fontSize)
-                .SetMargin(0)
-                .SetMultipliedLeading(1.0f)
-                .SetFixedPosition(x, y, width);
-
-            canvas.Add(p);
         }
     }
 }

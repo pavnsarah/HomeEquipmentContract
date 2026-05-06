@@ -1,4 +1,4 @@
 <Solution>
   <Project Path="HomeEquipmentContract/HomeEquipmentContract.csproj" />
-  <Project Path="HomeEquipmentContractTest/HomeEquipmentContractTest.csproj" />
+  <Project Path="HomeEquipmentContractTest/HomeEquipmentContractTest.csproj" Id="18cf0dd9-1d8f-4474-9864-c78c450b8ce9" />
 </Solution>

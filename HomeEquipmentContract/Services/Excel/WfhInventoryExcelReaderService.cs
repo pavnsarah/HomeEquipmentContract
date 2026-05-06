@@ -51,7 +51,8 @@ namespace HomeEquipmentContract.Services.Excel
                     DockMonitorCables = GetCell(row, headerMap, "Please identify the type of cables you have for connecting your dock and monitor"),
                     HasMouseKeyboard = GetCell(row, headerMap, "Do you have a city provide mouse and Keyboard?"),
                     HasWebCam = GetCell(row, headerMap, "Do you have a city provided web cam?"),
-                    OtherEquipment = GetCell(row, headerMap, "Please list any other city provided equipment that you have for your work from home environment.")
+                    OtherEquipment = GetCell(row, headerMap, "Please list any other city provided equipment that you have for your work from home environment."),
+                    ComputerCOA = GetCell(row, headerMap, "Computer_COA"),
                 };
             }
 

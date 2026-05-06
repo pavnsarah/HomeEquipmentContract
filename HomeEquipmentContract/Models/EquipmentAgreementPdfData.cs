@@ -17,5 +17,7 @@
 
         public string Computer { get; set; } = "";
 
+        public string ComputerCOA { get; set; } = "";
+
     }
 }

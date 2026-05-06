@@ -1,29 +1,52 @@
-﻿using FluentAssertions;
-using HomeEquipmentContract.Mappings;
+using System;
 using HomeEquipmentContract.Models;
-using Xunit;
 
-public class WfhMappingTests
+namespace HomeEquipmentContract.Mappings
 {
-    [Fact]
-    public void ToAgreementPdf_Sets_DescriptionBasedOnMonitorCount()
+    public static class WfhMapping
     {
-        var row = new WfhInventoryRow
+        public static EquipmentAgreementPdfData ToAgreementPdf(WfhInventoryRow row, string position)
         {
-            Name = "Nancy Smith",
-            Manager = "John Morgan",
-            MonitorCount = "2",
-            HasDockingStation = "Yes",
-            SerialNumberServiceTag = "P20SEP-0839\nP20SEP-0873",
-            Computer = "WTR-ENG-21"
-        };
+            if (row is null) throw new ArgumentNullException(nameof(row));
 
-        var pdf = WfhMapping.ToAgreementPdf(row, "Test Position");
+            var pdf = new EquipmentAgreementPdfData
+            {
+                EmployeeName = row.Name ?? string.Empty,
+                ManagerName = row.Manager ?? string.Empty,
+                Position = !string.IsNullOrWhiteSpace(row.Position)
+                    ? row.Position.Trim()
+                    : (position ?? string.Empty).Trim(),
+                IncludeDockRow = string.Equals(row.HasDockingStation, "Yes", StringComparison.OrdinalIgnoreCase),
+                Computer = row.Computer ?? string.Empty,
+                ComputerCOA = row.ComputerCOA ?? ""
+            };
 
-        pdf.EmployeeName.Should().Be("Nancy Smith");
-        pdf.ManagerName.Should().Be("John Morgan");
-        pdf.Position.Should().Be("Test Position");
-        pdf.IncludeDockRow.Should().BeTrue();
-        pdf.Description.Should().Be("Monitors"); // assuming your GetMonitorDescription returns this for 2
+            // Description based on MonitorCount
+            if (int.TryParse(row.MonitorCount, out var monitorCount))
+            {
+                if (monitorCount <= 0)
+                    pdf.Description = "No Monitors";
+                else if (monitorCount == 1)
+                    pdf.Description = "Monitor";
+                else
+                    pdf.Description = "Monitors";
+            }
+            else
+            {
+                pdf.Description = string.IsNullOrWhiteSpace(row.HasCityMonitor) ? string.Empty : row.HasCityMonitor;
+            }
+
+            // Details and Qty from SerialNumberServiceTag (split on newlines)
+            if (!string.IsNullOrWhiteSpace(row.SerialNumberServiceTag))
+            {
+                var serials = row.SerialNumberServiceTag
+                    .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+                pdf.Details = string.Join(", ", serials);
+                pdf.Qty = serials.Length.ToString();
+            }
+
+            return pdf;
+        }
     }
 }
